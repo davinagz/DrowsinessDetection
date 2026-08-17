@@ -1,0 +1,296 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg-dark: #0a0d14;
+    --panel-bg: rgba(16, 22, 36, 0.85);
+    --border-color: rgba(0, 255, 204, 0.2);
+    --neon-cyan: #00ffcc;
+    --neon-orange: #ff9900;
+    --neon-red: #ff3333;
+    --text-main: #e2e8f0;
+    --text-muted: #8a99ad;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    min-height: 100vh;
+    padding: 20px;
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* Background PCB Circuit Lines Effect */
+.circuit-grid {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: 
+        linear-gradient(rgba(0, 255, 204, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 204, 0.03) 1px, transparent 1px);
+    background-size: 30px 30px;
+    z-index: -1;
+}
+
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+}
+
+/* Header Kokpit */
+header {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    padding: 20px;
+    border-radius: 6px;
+    box-shadow: 0 0 20px rgba(0, 255, 204, 0.05);
+    margin-bottom: 20px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+}
+
+.header-badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8em;
+    color: var(--neon-cyan);
+    letter-spacing: 2px;
+    border: 1px solid rgba(0, 255, 204, 0.4);
+    padding: 2px 10px;
+    border-radius: 3px;
+    margin-bottom: 8px;
+}
+
+h1 {
+    color: #ffffff;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.8em;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: 0.9em;
+    letter-spacing: 0.5px;
+}
+
+.main-content {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+}
+
+/* Panel Umum Kokpit */
+.video-section, .status-card, .metrics-card, .controls-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    padding: 20px;
+    border-radius: 6px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.panel-header h2 {
+    color: var(--neon-cyan);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.1em;
+    letter-spacing: 1px;
+}
+
+.live-indicator {
+    font-family: 'Share Tech Mono', monospace;
+    color: #ff3333;
+    font-size: 0.85em;
+    animation: blink-rec 1.5s infinite;
+}
+
+@keyframes blink-rec {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+/* Video Container ala Viewfinder HUD */
+.video-container {
+    position: relative;
+    width: 100%;
+    background: #000;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 255, 204, 0.3);
+}
+
+/* Sudut Viewfinder HUD */
+.corner-tl, .corner-tr, .corner-bl, .corner-br {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-color: var(--neon-cyan);
+    border-style: solid;
+    z-index: 2;
+    pointer-events: none;
+}
+.corner-tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+.corner-tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+.corner-bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+.corner-br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+#video-stream {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.stats-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.status-card {
+    text-align: center;
+}
+
+.status-card h3, .metrics-card h3, .controls-card h3 {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--neon-cyan);
+    font-size: 1em;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+}
+
+/* Status Badge bergaya Indikator Kokpit */
+.status-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.4em;
+    letter-spacing: 2px;
+    font-weight: bold;
+    padding: 12px 20px;
+    border-radius: 4px;
+    margin: 10px 0;
+    border: 1px solid rgba(255,255,255,0.2);
+    transition: all 0.3s;
+}
+
+.status-normal { background: rgba(16, 185, 129, 0.2); color: #10b981; border-color: #10b981; box-shadow: 0 0 10px rgba(16,185,129,0.2); }
+.status-drowsy { background: rgba(245, 158, 11, 0.2); color: #f59e0b; border-color: #f59e0b; box-shadow: 0 0 10px rgba(245,158,11,0.2); }
+.status-warning { background: rgba(239, 68, 68, 0.2); color: #ef4444; border-color: #ef4444; box-shadow: 0 0 10px rgba(239,68,68,0.2); }
+.status-critical { background: rgba(153, 27, 27, 0.6); color: #ff6b6b; border-color: #ff3333; animation: pulse-critical 0.8s infinite; }
+.status-no-face { background: rgba(107, 114, 128, 0.2); color: #9ca3af; border-color: #6b7280; }
+
+@keyframes pulse-critical {
+    0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 20px rgba(255, 0, 0, 0.6); }
+    50% { opacity: 0.7; transform: scale(0.98); box-shadow: 0 0 5px rgba(255, 0, 0, 0.2); }
+}
+
+/* Telemetry Readouts (Monospace) */
+.metric-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.metric-item:last-child {
+    border-bottom: none;
+}
+
+.metric-label {
+    color: var(--text-muted);
+    font-size: 0.85em;
+}
+
+.metric-value {
+    color: var(--neon-cyan);
+    font-family: 'Share Tech Mono', monospace;
+    font-weight: bold;
+    font-size: 1em;
+}
+
+/* Control Button */
+.btn {
+    width: 100%;
+    padding: 12px 24px;
+    border: 1px solid var(--neon-cyan);
+    background: rgba(0, 255, 204, 0.1);
+    color: var(--neon-cyan);
+    border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.95em;
+    letter-spacing: 1px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-bottom: 10px;
+}
+
+.btn-reset {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.btn-reset:hover {
+    background: #ef4444;
+    color: white;
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+    transform: translateY(-1px);
+}
+
+.info-text {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.8em;
+    margin-top: 8px;
+}
+
+footer {
+    text-align: center;
+    color: var(--text-muted);
+    margin-top: 30px;
+    padding: 15px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85em;
+    border-top: 1px solid var(--border-color);
+}
+
+@media (max-width: 1024px) {
+    .main-content {
+        grid-template-columns: 1fr;
+    }
+}
+
+.alert-box {
+    background: rgba(239, 68, 68, 0.2);
+    border-left: 4px solid #ef4444;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 4px;
+    display: none;
+}
+
+.alert-box.show {
+    display: block;
+    animation: slideIn 0.3s;
+}
+
+@keyframes slideIn {
+    from { transform: translateX(-20px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}

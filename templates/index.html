@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cockpit Telemetry - Drowsiness Detection System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="circuit-grid"></div>
+    
+    <div class="container">
+        <header>
+            <div class="header-badge">SYSTEM SECURE // ACTIVE</div>
+            <h1>COCKPIT TELEMETRY // VITAL-SIGN MONITOR</h1>
+            <p class="subtitle">Driver Vigilance & Neural Drowsiness Detection System</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Video Section -->
+            <div class="video-section">
+                <div class="panel-header">
+                    <h2>📹 LIVE OPTICAL FEED</h2>
+                    <span class="live-indicator">● REC</span>
+                </div>
+                <div class="video-container">
+                    <div class="corner-tl"></div><div class="corner-tr"></div>
+                    <div class="corner-bl"></div><div class="corner-br"></div>
+                    <img id="video-stream" src="{{ url_for('video_feed') }}" alt="Video Stream">
+                </div>
+                <div id="alert-container"></div>
+            </div>
+
+            <!-- Stats Section -->
+            <div class="stats-section">
+                <!-- Status Card -->
+                <div class="status-card">
+                    <h3>VIGILANCE STATUS</h3>
+                    <div id="status-badge" class="status-badge status-normal">
+                        NORMAL
+                    </div>
+                    <p class="info-text">Tidak ada tanda kantuk terdeteksi</p>
+                </div>
+
+                <!-- Metrics Card -->
+                <div class="metrics-card">
+                    <h3>📊 REAL-TIME TELEMETRY</h3>
+                    <div class="metric-item">
+                        <span class="metric-label">EAR (Eye Aspect Ratio)</span>
+                        <span class="metric-value" id="ear-value">0.000</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">MAR (Mouth Aspect Ratio)</span>
+                        <span class="metric-value" id="mar-value">0.000</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">PERCLOS</span>
+                        <span class="metric-value" id="perclos-value">0.0%</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Kecepatan Kedipan</span>
+                        <span class="metric-value" id="blink-rate-value">0.0/min</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">FPS</span>
+                        <span class="metric-value" id="fps-value">0</span>
+                    </div>
+                </div>
+
+                <!-- Statistics Card -->
+                <div class="metrics-card">
+                    <h3>📈 SESSION METRICS</h3>
+                    <div class="metric-item">
+                        <span class="metric-label">Total Kedipan</span>
+                        <span class="metric-value" id="total-blinks">0</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Total Menguap</span>
+                        <span class="metric-value" id="total-yawns">0</span>
+                    </div>
+                </div>
+
+                <!-- Controls Card -->
+                <div class="controls-card">
+                    <h3>🎮 SYSTEM CONTROL</h3>
+                    <button class="btn btn-reset" onclick="resetStats()">
+                        🔄 Reset Statistik
+                    </button>
+                    <p class="info-text">Refresh halaman untuk memuat ulang sistem</p>
+                    <p class="info-text" style="margin-top: 15px; color: #ff5555; font-weight: bold;">⚠️ Peringatan suara otomatis aktif</p>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>© 2026 Drowsiness Detection System | Powered by TensorFlow & Flask</p>
+            <p style="font-size: 0.9em; margin-top: 10px; color: #00ffcc;">
+                Model Accuracy: Eye 72.48% | Mouth 58.26%
+            </p>
+        </footer>
+    </div>
+
+    <!-- Audio Elements -->
+    <audio id="critical-sound" preload="auto"></audio>
+    <audio id="drowsy-sound" preload="auto"></audio>
+
+    <script>
+        let lastStatus = 'NORMAL';
+        let criticalSoundInterval = null;
+        let audioEnabled = false;
+        let audioContext = null;
+
+        function generateAlarmSound(type) {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            const duration = type === 'critical' ? 0.3 : 0.2;
+            const frequency1 = type === 'critical' ? 1200 : 800;
+            const frequency2 = type === 'critical' ? 1600 : 1000;
+            const sampleRate = audioContext.sampleRate;
+            const numSamples = duration * sampleRate;
+            const buffer = audioContext.createBuffer(1, numSamples, sampleRate);
+            const data = buffer.getChannelData(0);
+            
+            for (let i = 0; i < numSamples; i++) {
+                const t = i / sampleRate;
+                const freq = (Math.floor(t * 8) % 2 === 0) ? frequency1 : frequency2;
+                data[i] = Math.sin(2 * Math.PI * freq * t) * Math.exp(-t * 3);
+            }
+            return buffer;
+        }
+
+        function autoEnableAudio() {
+            if (audioEnabled) return;
+            try {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                audioEnabled = true;
+            } catch (e) {
+                console.error('Failed to enable audio:', e);
+            }
+        }
+        
+        ['click', 'touchstart', 'keydown'].forEach(event => {
+            document.addEventListener(event, autoEnableAudio, { once: true });
+        });
+        autoEnableAudio();
+
+        function playSound(type) {
+            if (!audioEnabled || !audioContext) return;
+            try {
+                const source = audioContext.createBufferSource();
+                const gainNode = audioContext.createGain();
+                source.buffer = generateAlarmSound(type);
+                source.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                gainNode.gain.value = 1.0;
+                source.start(0);
+            } catch (e) {
+                console.error(`Alarm play failed:`, e);
+            }
+        }
+
+        function playCriticalSound() {
+            if (criticalSoundInterval === null) {
+                playSound('critical');
+                criticalSoundInterval = setInterval(() => {
+                    playSound('critical');
+                }, 500);
+            }
+        }
+
+        function stopCriticalSound() {
+            if (criticalSoundInterval !== null) {
+                clearInterval(criticalSoundInterval);
+                criticalSoundInterval = null;
+            }
+        }
+
+        function updateStats() {
+            fetch('/stats')
+                .then(response => response.json())
+                .then(data => {
+                    const statusBadge = document.getElementById('status-badge');
+                    statusBadge.textContent = data.status;
+                    const statusChanged = (lastStatus !== data.status);
+                    
+                    statusBadge.className = 'status-badge';
+                    if (data.status === 'NORMAL') {
+                        statusBadge.classList.add('status-normal');
+                        stopCriticalSound();
+                    } else if (data.status === 'DROWSY') {
+                        statusBadge.classList.add('status-drowsy');
+                        stopCriticalSound();
+                        if (statusChanged) playSound('drowsy');
+                    } else if (data.status === 'WARNING') {
+                        statusBadge.classList.add('status-warning');
+                        stopCriticalSound();
+                        if (statusChanged) playSound('drowsy');
+                    } else if (data.status === 'CRITICAL') {
+                        statusBadge.classList.add('status-critical');
+                        playCriticalSound();
+                    } else {
+                        statusBadge.classList.add('status-no-face');
+                        stopCriticalSound();
+                    }
+                    
+                    lastStatus = data.status;
+                    
+                    document.getElementById('ear-value').textContent = data.ear;
+                    document.getElementById('mar-value').textContent = data.mar;
+                    document.getElementById('perclos-value').textContent = data.perclos;
+                    document.getElementById('blink-rate-value').textContent = data.blink_rate;
+                    document.getElementById('fps-value').textContent = data.fps;
+                    document.getElementById('total-blinks').textContent = data.total_blinks;
+                    document.getElementById('total-yawns').textContent = data.total_yawns;
+                })
+                .catch(error => console.error('Error fetching stats:', error));
+        }
+
+        function resetStats() {
+            fetch('/reset', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    alert('✅ Statistik berhasil direset!');
+                })
+                .catch(error => console.error('Error resetting stats:', error));
+        }
+        
+        setInterval(updateStats, 500);
+        updateStats();
+    </script>
+</body>
+</html>
