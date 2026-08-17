@@ -1,7 +1,8 @@
 import cv2
 import numpy as np
 import dlib
-import os 
+import os
+import tensorflow as tf
 from collections import deque
 from scipy.spatial import distance
 import time
@@ -41,7 +42,6 @@ def get_facial_landmarks(frame):
     Returns: numpy array of shape (68, 2) or None
     """
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    gray = np.ascontiguousarray(gray, dtype=np.uint8)   # ⬅️ TAMBAHKAN INI
     faces = detector(gray, 0)
     
     if len(faces) == 0:

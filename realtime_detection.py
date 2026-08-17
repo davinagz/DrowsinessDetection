@@ -12,12 +12,8 @@ import sys
 import os
 
 # Setup paths
-TESTING_DIR = os.path.dirname(os.path.abspath(__file__))
-MAIN_DIR = os.path.dirname(TESTING_DIR)
-NOTEBOOK_DIR = os.path.join(MAIN_DIR, 'notebook')
-
-sys.path.insert(0, NOTEBOOK_DIR)
-sys.path.insert(0, TESTING_DIR)
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, PROJECT_DIR)
 
 import warnings
 warnings.filterwarnings('ignore')
@@ -149,31 +145,40 @@ class Config:
 # ============================================================================
 
 def load_full_model(model_path, model_name):
-    """Load model .keras utuh (arsitektur + bobot sekaligus)."""
-    if not os.path.exists(model_path):
+    """Load the complete .keras model (architecture + weights)."""
+    print(f"\n📦 Loading {model_name}...")
+    print(f"   Path: {model_path}")
+
+    if not os.path.isfile(model_path):
+        print(f"❌ {model_name} file NOT FOUND!")
+        print(f"   Expected: {model_path}")
         logger.error(f"Model file not found: {model_path}")
         return None
-    
+
     file_size = os.path.getsize(model_path) / (1024 * 1024)
     logger.info(f"Loading {model_name} ({file_size:.2f} MB)...")
-    
+
     try:
-        model = tf.keras.models.load_model(model_path)
+        # compile=False karena model hanya dipakai untuk inference/realtime.
+        # Ini juga menghindari masalah saat optimizer/loss dari training
+        # tidak cocok dengan versi TensorFlow/Keras di environment sekarang.
+        model = tf.keras.models.load_model(model_path, compile=False)
+
+        print(f"✅ {model_name} loaded successfully!")
+        print(f"   Input shape : {model.input_shape}")
+        print(f"   Output shape: {model.output_shape}")
         logger.info(f"{model_name} loaded successfully!")
         return model
+
     except Exception as e:
-        logger.error(f"Error loading {model_name}: {e}")
+        print(f"❌ ERROR loading {model_name}!")
+        print(f"   {type(e).__name__}: {e}")
+        logger.exception(f"Error loading {model_name}")
         return None
 
 print("=" * 70)
 print("OPTIMIZED DROWSINESS DETECTION SYSTEM")
 print("=" * 70)
-
-
-print("DEBUG EYE PATH:", repr(Config.EYE_MODEL))
-print("DEBUG MOUTH PATH:", repr(Config.MOUTH_MODEL))
-print("EXISTS?", os.path.exists(Config.EYE_MODEL))
-
 
 eye_model = load_full_model(Config.EYE_MODEL, "Eye Model")
 mouth_model = load_full_model(Config.MOUTH_MODEL, "Mouth Model")
@@ -202,7 +207,7 @@ class OptimizedDetector:
     
     def __init__(self, eye_model, mouth_model, cfg):
         self.eye_model = eye_model
-        self. mouth_model = mouth_model
+        self.mouth_model = mouth_model
         self.cfg = cfg
         
         # Trackers
@@ -273,8 +278,8 @@ class OptimizedDetector:
                             np.expand_dims(eye_img, 0),
                             verbose=0
                         )[0][0]
-                    except: 
-                        pass
+                    except Exception as e:
+                        logger.error(f"Eye prediction error: {e}")
                 
                 if mouth_img is not None:
                     try:
@@ -282,8 +287,8 @@ class OptimizedDetector:
                             np.expand_dims(mouth_img, 0),
                             verbose=0
                         )[0][0]
-                    except:
-                        pass
+                    except Exception as e:
+                        logger.error(f"Mouth prediction error: {e}")
                 
                 if eye_prob is not None: 
                     self.eye_predictions.append(eye_prob)
@@ -291,7 +296,7 @@ class OptimizedDetector:
                 
                 if yawn_prob is not None:
                     self.mouth_predictions.append(yawn_prob)
-                    self.cached_yawn_prob = np. mean(self.mouth_predictions)
+                    self.cached_yawn_prob = np.mean(self.mouth_predictions)
                 
                 self.prediction_queue.task_done()
         
@@ -319,7 +324,7 @@ class OptimizedDetector:
         if landmarks is None:
             result['status'] = 'NO FACE'
             result['status_color'] = (0, 255, 255)
-            self.active_alerts. clear()
+            self.active_alerts.clear()
             return result, frame
         
         # ====================================================================
@@ -340,7 +345,7 @@ class OptimizedDetector:
         mar = get_mar(landmarks)
         if mar is not None: 
             self.mar_history.append(mar)
-            yawn_detected = self.yawn_tracker. update(mar)
+            yawn_detected = self.yawn_tracker.update(mar)
         else:
             yawn_detected = False
         
@@ -348,7 +353,7 @@ class OptimizedDetector:
         
         blink_rate = self.blink_detector.get_blink_rate(self.cfg.BLINK_RATE_WINDOW)
         perclos = self.perclos_calc.get_perclos()
-        head_pose = get_head_pose(landmarks, frame. shape)
+        head_pose = get_head_pose(landmarks, frame.shape)
         result['head_pose'] = head_pose
         
         current_yawn_duration = self.yawn_tracker. get_current_yawn_duration()
@@ -360,8 +365,8 @@ class OptimizedDetector:
         if len(self.fps_history) >= 10:
             avg_fps = np.mean(self.fps_history)
             
-            if avg_fps < self. cfg.TARGET_FPS - 5:  # Too slow
-                self.adaptive_skip = min(self.adaptive_skip + 1, self.cfg. MAX_SKIP_FRAMES)
+            if avg_fps < self.cfg.TARGET_FPS - 5:  # Too slow
+                self.adaptive_skip = min(self.adaptive_skip + 1, self.cfg.MAX_SKIP_FRAMES)
             elif avg_fps > self.cfg.TARGET_FPS + 5:  # Can do more work
                 self.adaptive_skip = max(self.adaptive_skip - 1, self.cfg.MIN_SKIP_FRAMES)
         
@@ -412,7 +417,7 @@ class OptimizedDetector:
             self.danger_count += 1
             logger.warning(f"CRITICAL: Eye closure {eye_closure_duration:.1f}s")
             
-        elif eye_closure_duration >= self. cfg.EYE_CLOSURE_WARNING:
+        elif eye_closure_duration >= self.cfg.EYE_CLOSURE_WARNING:
             alert_id = 'eye_closure_warning'
             message = f"!  PERINGATAN!  Mata Tertutup {eye_closure_duration:.1f}s"
             new_active_alerts[alert_id] = (message, 'warning')
@@ -486,7 +491,7 @@ class OptimizedDetector:
             alert_id = 'perclos_high'
             message = f"!!  PERCLOS Sangat Tinggi {perclos:.1f}% ! !"
             new_active_alerts[alert_id] = (message, 'danger')
-        elif perclos > self.cfg. PERCLOS_THRESHOLD:
+        elif perclos > self.cfg.PERCLOS_THRESHOLD:
             alert_id = 'perclos_warning'
             message = f"!  PERCLOS Tinggi {perclos:.1f}%"
             new_active_alerts[alert_id] = (message, 'warning')
@@ -532,7 +537,7 @@ class OptimizedDetector:
         
         draw_status_bar(frame_display, result['status'], result['status_color'])
         
-        if self.cfg. SHOW_LANDMARKS:
+        if self.cfg.SHOW_LANDMARKS:
             draw_enhanced_landmarks(
                 frame_display,
                 landmarks,
@@ -546,7 +551,7 @@ class OptimizedDetector:
         if self.cfg.SHOW_SIDE_PANEL:
             draw_side_panel(frame_display, result['metrics'], position='right')
         
-        if self.cfg. SHOW_MODEL_INFO:
+        if self.cfg.SHOW_MODEL_INFO:
             self.draw_model_info(frame_display)
         
         if self.active_alerts:
@@ -573,7 +578,7 @@ class OptimizedDetector:
         
         # Mouth model
         color_mouth = (0, 255, 0) if self.cfg.MOUTH_MODEL_ACC > 70 else (0, 0, 255)
-        cv2.putText(frame, f"Mouth: {self.cfg. MOUTH_MODEL_ACC:.1f}%", (x, y_start + 40),
+        cv2.putText(frame, f"Mouth: {self.cfg.MOUTH_MODEL_ACC:.1f}%", (x, y_start + 40),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.45, color_mouth, 1)
         
         if self.cfg.MOUTH_MODEL_ACC < 60:
@@ -583,7 +588,13 @@ class OptimizedDetector:
     def cleanup(self):
         """Cleanup resources"""
         if self.cfg.USE_THREADING and self.prediction_queue is not None:
-            self.prediction_queue.put(None)
+            try:
+                while not self.prediction_queue.empty():
+                    self.prediction_queue.get_nowait()
+                    self.prediction_queue.task_done()
+                self.prediction_queue.put_nowait(None)
+            except Exception:
+                pass
             if self.prediction_thread is not None:
                 self.prediction_thread.join(timeout=2)
         logger.info("Detector cleanup complete")
@@ -601,10 +612,10 @@ class OptimizedDetector:
             'drowsy_frames': self.drowsy_count,
             'danger_frames': self.danger_count,
             'drowsy_percentage': (self.drowsy_count / self.frame_count) * 100,
-            'danger_percentage': (self. danger_count / self.frame_count) * 100,
+            'danger_percentage': (self.danger_count / self.frame_count) * 100,
             'total_blinks': self.blink_detector.total_blinks,
             'total_yawns': self.yawn_tracker.total_yawns,
-            'avg_blink_rate': self. blink_detector.get_blink_rate(),
+            'avg_blink_rate': self.blink_detector.get_blink_rate(),
             'avg_yawn_duration': self.yawn_tracker.get_avg_yawn_duration(),
             'avg_closure_duration': self.eye_closure_tracker.get_avg_closure_duration(),
             'avg_fps': self.frame_count / runtime if runtime > 0 else 0
@@ -648,7 +659,7 @@ def main():
     
     # Optimize camera
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, cfg.CAMERA_WIDTH)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cfg. CAMERA_HEIGHT)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cfg.CAMERA_HEIGHT)
     cap.set(cv2.CAP_PROP_FPS, cfg.CAMERA_FPS)
     cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
     
@@ -700,16 +711,16 @@ def main():
                 logger.info("User requested quit")
                 break
             elif key == ord('l'):
-                cfg.SHOW_LANDMARKS = not cfg. SHOW_LANDMARKS
+                cfg.SHOW_LANDMARKS = not cfg.SHOW_LANDMARKS
             elif key == ord('p'):
-                cfg.SHOW_SIDE_PANEL = not cfg. SHOW_SIDE_PANEL
+                cfg.SHOW_SIDE_PANEL = not cfg.SHOW_SIDE_PANEL
             elif key == ord('h'):
-                cfg.SHOW_HEAD_POSE = not cfg. SHOW_HEAD_POSE
+                cfg.SHOW_HEAD_POSE = not cfg.SHOW_HEAD_POSE
             elif key == ord('m'):
-                cfg.SHOW_MODEL_INFO = not cfg. SHOW_MODEL_INFO
+                cfg.SHOW_MODEL_INFO = not cfg.SHOW_MODEL_INFO
             elif key == ord('r'):
                 detector.blink_detector.reset()
-                detector.perclos_calc. reset()
+                detector.perclos_calc.reset()
                 detector.yawn_tracker.reset()
                 detector.eye_closure_tracker.reset()
                 detector.active_alerts.clear()
@@ -733,11 +744,11 @@ def main():
         print("=" * 70)
         
         stats = detector.get_stats()
-        print(f"Runtime:                {stats. get('runtime', 0):.2f}s")
+        print(f"Runtime:                {stats.get('runtime', 0):.2f}s")
         print(f"Total Frames:         {stats.get('total_frames', 0):,}")
         print(f"Drowsy Frames:        {stats.get('drowsy_frames', 0):,} ({stats.get('drowsy_percentage', 0):.2f}%)")
         print(f"Danger Frames:        {stats.get('danger_frames', 0):,} ({stats.get('danger_percentage', 0):.2f}%)")
-        print(f"Total Blinks:         {stats. get('total_blinks', 0)}")
+        print(f"Total Blinks:         {stats.get('total_blinks', 0)}")
         print(f"Total Yawns:          {stats.get('total_yawns', 0)}")
         print(f"Avg Blink Rate:       {stats.get('avg_blink_rate', 0):.1f}/min")
         print(f"Avg Yawn Duration:    {stats.get('avg_yawn_duration', 0):.2f}s")
